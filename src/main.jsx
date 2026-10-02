@@ -39,8 +39,8 @@ function routeBounds(points) {
     south = Math.min(south, latitude);
     north = Math.max(north, latitude);
   }
-  const longitudeMargin = Math.max((east - west) * 0.14, 0.04);
-  const latitudeMargin = Math.max((north - south) * 0.14, 0.04);
+  const longitudeMargin = Math.max((east - west) * 0.03, 0.003);
+  const latitudeMargin = Math.max((north - south) * 0.03, 0.003);
   return { west: Math.max(-79.1, west - longitudeMargin), south: Math.max(-4.3, south - latitudeMargin), east: Math.min(-66.8, east + longitudeMargin), north: Math.min(13.6, north + latitudeMargin) };
 }
 
@@ -48,6 +48,7 @@ function App() {
   const mapRef = useRef(null);
   const selectionRef = useRef(null);
   const routeLayerRef = useRef(null);
+  const routeDataRef = useRef(null);
   const [map, setMap] = useState(null);
   const [bounds, setBounds] = useState(null);
   const [style, setStyle] = useState(initialStyle);
@@ -89,7 +90,7 @@ function App() {
       const next = { west: selected.getWest(), south: selected.getSouth(), east: selected.getEast(), north: selected.getNorth() };
       setBounds(next);
       setStatus("Area lista. Preparada para generar la preview.");
-      if (autoRefresh) render(next, style);
+      if (autoRefresh) render(next, style, routeDataRef.current);
     };
     const startSelection = (event) => {
       if (event.button !== 2) return;
@@ -175,6 +176,7 @@ function App() {
         const nextBounds = routeBounds(points);
         const nextRoute = { points, name: file.name };
         setRoute(nextRoute);
+        routeDataRef.current = nextRoute;
         setBounds(nextBounds);
         if (selectionRef.current) selectionRef.current.remove();
         if (routeLayerRef.current) routeLayerRef.current.remove();
