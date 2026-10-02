@@ -7,7 +7,7 @@ import "./styles.css";
 
 const COLOMBIA = [4.5709, -74.2973];
 const PRESETS = {
-  "Atlas nocturno": { palette: "gray", contours: true, fill: false, shade: 0, color: "#d9d8d0", width: 0.72, count: 12, exaggeration: 1, background: [16, 18, 18], grid: true, gridColor: "#6f7470", gridOpacity: 0.32, labels: true, majorEvery: 5 },
+  "Atlas nocturno": { palette: "gray", contours: true, fill: false, shade: 0, color: "#d9d8d0", width: 0.72, count: 12, exaggeration: 1, background: [16, 18, 18], grid: true, gridColor: "#6f7470", gridOpacity: 0.32, labels: false, majorEvery: 5 },
   "Relieve natural": { palette: "terrain", contours: true, fill: true, shade: 0.28, color: "#26342f", width: 0.8, count: 14, exaggeration: 1 },
   "Lectura altimetrica": { palette: "viridis", contours: true, fill: true, shade: 0.12, color: "#14221f", width: 0.65, count: 16, exaggeration: 1.15 },
   "Curvas de campo": { palette: "gray", contours: true, fill: false, shade: 0, color: "#f1ead7", width: 1, count: 18, exaggeration: 1 },
@@ -302,22 +302,6 @@ function renderRaster(values, width, height, style, bounds, route) {
       drawContourLevel(context, values, width, height, level, Boolean(style.majorEvery && index % style.majorEvery === 0), style.color);
     }
     context.globalAlpha = 1;
-    if (style.labels) {
-      context.save();
-      context.font = "500 11px 'DM Mono', monospace";
-      context.fillStyle = style.color;
-      context.globalAlpha = 0.9;
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      const labelCount = Math.min(6, Math.max(2, Math.floor(contourCount / (style.majorEvery || 5))));
-      for (let labelIndex = 1; labelIndex <= labelCount; labelIndex += 1) {
-        const x = width * (0.08 + (labelIndex % 3) * 0.36);
-        const y = height * (0.16 + Math.floor(labelIndex / 3) * 0.34);
-        const elevation = Math.round(min + (range * labelIndex) / (labelCount + 1));
-        context.fillText(String(elevation), x, y);
-      }
-      context.restore();
-    }
   }
   if (route?.points?.length > 1) {
     const xScale = width / (bounds.east - bounds.west);
