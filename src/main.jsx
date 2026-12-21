@@ -45,6 +45,7 @@ function App() {
   const mapElement = useRef(null);
   const mapInstance = useRef(null);
   const trackLayers = useRef(new Map());
+  const routeMarkers = useRef(new Map());
   const selectedIds = useRef(new Set());
   const trackRequests = useRef(new Map());
   const routeColors = useRef(new Map());
@@ -60,6 +61,29 @@ function App() {
   const [loadingList, setLoadingList] = useState(false);
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("home");
+
+  function removeRouteMarkers(activityId) {
+    routeMarkers.current.get(activityId)?.forEach((marker) => marker.remove());
+    routeMarkers.current.delete(activityId);
+  }
+
+  function addRouteMarkers(map, activityId, points) {
+    removeRouteMarkers(activityId);
+    const endpoints = [
+      { point: points[0], label: "I", title: "Inicio de la ruta", className: "route-start-marker" },
+      { point: points[points.length - 1], label: "F", title: "Final de la ruta", className: "route-end-marker" },
+    ];
+    const markers = endpoints.map(({ point, label, title, className }) => L.marker(point, {
+      icon: L.divIcon({
+        className: `route-endpoint-icon ${className}`,
+        html: label,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      }),
+      title,
+    }).bindTooltip(title).addTo(map));
+    routeMarkers.current.set(activityId, markers);
+  }
 
   useEffect(() => {
     if (activePage !== "maps" || !mapElement.current) return undefined;
@@ -80,6 +104,7 @@ function App() {
         opacity: 0.9,
       }).addTo(map);
       trackLayers.current.set(activity.id, line);
+      addRouteMarkers(map, activity.id, points);
     });
     const layers = Array.from(trackLayers.current.values());
     if (layers.length > 0) {
@@ -90,6 +115,7 @@ function App() {
       map.remove();
       mapInstance.current = null;
       trackLayers.current.clear();
+      routeMarkers.current.clear();
     };
   }, [activePage]);
 
@@ -168,6 +194,7 @@ function App() {
       });
       if (mapInstance.current) {
         trackLayers.current.get(activity.id)?.remove();
+        removeRouteMarkers(activity.id);
         const points = payload.points.map((point) => [point.latitude, point.longitude]);
         const line = L.polyline(points, {
           color: getRouteColor(activity.id),
@@ -175,6 +202,7 @@ function App() {
           opacity: 0.9,
         }).addTo(mapInstance.current);
         trackLayers.current.set(activity.id, line);
+        addRouteMarkers(mapInstance.current, activity.id, points);
         fitMapToTracks();
       }
     } catch (requestError) {
@@ -198,6 +226,7 @@ function App() {
       trackRequests.current.delete(activity.id);
       trackLayers.current.get(activity.id)?.remove();
       trackLayers.current.delete(activity.id);
+      removeRouteMarkers(activity.id);
       setSelectedActivities((current) => current.filter((item) => item.id !== activity.id));
       setTracksById((current) => {
         const next = { ...current };
@@ -229,6 +258,8 @@ function App() {
     trackRequests.current.clear();
     trackLayers.current.forEach((layer) => layer.remove());
     trackLayers.current.clear();
+    routeMarkers.current.forEach((markers) => markers.forEach((marker) => marker.remove()));
+    routeMarkers.current.clear();
     setSelectedActivities([]);
     setTracksById({});
     setLoadingTrackIds(new Set());
